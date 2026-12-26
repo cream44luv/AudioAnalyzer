@@ -1,0 +1,264 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AudioAnalyzer</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="topbar">
+    <a class="brand" href="/">
+        <span class="brand-icon">A</span>
+        AUDIO<span class="green">ANALYZER</span>
+    </a>
+    <div class="topbar-right">
+        <span class="status-dot"></span>
+        AUDIO WORKSPACE
+    </div>
+</header>
+
+<main class="workspace">
+
+    <section class="page-heading">
+        <div>
+            <div class="eyebrow">AUDIO PROCESSING STUDIO</div>
+            <h1>Рабочее пространство</h1>
+            <p>Анализируйте, редактируйте и обрабатывайте аудиотреки.</p>
+        </div>
+        <div class="version">VERSION 1.0</div>
+    </section>
+
+    <section class="panel upload-panel">
+        <div class="section-heading">
+            <div>
+                <div class="section-number">01 / SOURCE</div>
+                <h2>Исходный аудиофайл</h2>
+            </div>
+            <span class="tag">MP3 · WAV · FLAC · OGG · M4A</span>
+        </div>
+
+        <div class="upload-row">
+            <label class="file-picker" for="audioFile">
+                <span class="upload-symbol">↑</span>
+                <span>
+                    <strong>Выбрать аудиофайл</strong>
+                    <small id="fileName">Перетащите файл или нажмите здесь</small>
+                </span>
+            </label>
+            <input type="file" id="audioFile"
+                   accept=".mp3,.wav,.flac,.ogg,.m4a">
+            <button id="uploadButton" class="button button-primary">
+                Загрузить трек <span>→</span>
+            </button>
+        </div>
+
+        <div id="status" class="message"></div>
+    </section>
+
+    <section class="panel editor-panel">
+        <div class="section-heading">
+            <div>
+                <div class="section-number">02 / EDITOR</div>
+                <h2>Редактор аудиодорожки</h2>
+            </div>
+            <span id="trackDuration" class="tag">00:00</span>
+        </div>
+
+        <div class="track-info">
+            <div class="track-icon">♫</div>
+            <div class="track-details">
+                <strong id="trackTitle">Аудиофайл не загружен</strong>
+                <small id="trackDescription">Загрузите трек для начала работы</small>
+            </div>
+            <span id="playbackState" class="playback-state">STOPPED</span>
+        </div>
+
+        <div class="wave-area">
+            <div class="wave-labels">
+                <span>WAVEFORM</span>
+                <span>ПЕРЕТАЩИТЕ МАРКЕРЫ ДЛЯ ОБРЕЗКИ</span>
+            </div>
+
+            <canvas id="waveform" width="1200" height="210"></canvas>
+
+            <div class="timeline">
+                <span id="selectionStartLabel">00:00</span>
+                <span id="currentTimeLabel">00:00</span>
+                <span id="selectionEndLabel">00:00</span>
+            </div>
+        </div>
+
+        <div class="transport">
+            <button id="stopButton" class="transport-button" title="Остановить">■</button>
+            <button id="playButton" class="play-button" title="Воспроизвести">▶</button>
+            <div class="transport-time">
+                <strong id="timeCurrent">00:00</strong>
+                <span>/</span>
+                <span id="timeTotal">00:00</span>
+            </div>
+            <div class="transport-hint">ПРЕДПРОСЛУШИВАНИЕ</div>
+        </div>
+
+        <div class="controls-section">
+            <div class="control-heading">
+                <h3>Границы фрагмента</h3>
+                <span class="control-description">Перемещайте маркеры на волне</span>
+            </div>
+
+            <div class="range-control">
+                <div class="range-label">
+                    <span>Начало</span>
+                    <strong id="startValue">0.0 сек.</strong>
+                </div>
+                <input type="range" id="startSlider"
+                       min="0" max="100" step="0.1" value="0">
+            </div>
+
+            <div class="range-control">
+                <div class="range-label">
+                    <span>Конец</span>
+                    <strong id="endValue">0.0 сек.</strong>
+                </div>
+                <input type="range" id="endSlider"
+                       min="0" max="100" step="0.1" value="100">
+            </div>
+
+            <div class="control-heading effect-heading">
+                <h3>Звуковые эффекты</h3>
+                <span class="control-description">Изменения слышны при воспроизведении</span>
+            </div>
+
+            <div class="effect-grid">
+                <div class="effect-card">
+                    <div class="effect-top">
+                        <span class="effect-icon">↗</span>
+                        <span class="effect-name">Появление</span>
+                    </div>
+                    <strong id="fadeInValue" class="effect-value">0.0 сек.</strong>
+                    <input type="range" id="fadeInSlider"
+                           min="0" max="10" step="0.1" value="0">
+                    <small>FADE IN</small>
+                </div>
+
+                <div class="effect-card">
+                    <div class="effect-top">
+                        <span class="effect-icon">↘</span>
+                        <span class="effect-name">Затухание</span>
+                    </div>
+                    <strong id="fadeOutValue" class="effect-value">0.0 сек.</strong>
+                    <input type="range" id="fadeOutSlider"
+                           min="0" max="10" step="0.1" value="0">
+                    <small>FADE OUT</small>
+                </div>
+
+                <div class="effect-card volume-card">
+                    <div class="effect-top">
+                        <span class="effect-icon">◖</span>
+                        <span class="effect-name">Громкость</span>
+                    </div>
+                    <strong id="volumeValue" class="effect-value">100%</strong>
+                    <input type="range" id="volumeSlider"
+                           min="0" max="200" step="1" value="100">
+                    <small>MASTER VOLUME</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="editor-actions">
+            <button id="resetButton" class="button button-secondary">
+                Сбросить настройки
+            </button>
+            <button id="processButton" class="button button-primary">
+                Экспортировать WAV <span>→</span>
+            </button>
+        </div>
+
+        <div id="processStatus" class="message"></div>
+        <a id="downloadLink" class="download-link" hidden>
+            ↓ Скачать обработанный файл
+        </a>
+    </section>
+
+    <section class="panel separation-panel">
+        <div class="section-heading">
+            <div>
+                <div class="section-number">03 / SEPARATION</div>
+                <h2>Разделение аудиодорожки</h2>
+            </div>
+            <span class="tag">AI PROCESSING</span>
+        </div>
+
+        <div class="separation-content">
+            <div class="separation-visual">
+                <div class="separation-circle">♫</div>
+                <div>
+                    <strong>Удаление вокала</strong>
+                    <p>Выделение инструментальной части композиции с помощью модели Demucs.</p>
+                </div>
+            </div>
+
+            <button id="separateButton" class="button button-secondary">
+                Убрать вокал <span>→</span>
+            </button>
+        </div>
+
+        <div id="separationStatus" class="message"></div>
+        <audio id="instrumentalPlayer" controls hidden></audio>
+    </section>
+
+    <section class="panel analysis-panel">
+        <div class="section-heading">
+            <div>
+                <div class="section-number">04 / ANALYSIS</div>
+                <h2>Анализ композиции</h2>
+            </div>
+            <span class="tag">AUTOMATIC ANALYSIS</span>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric">
+                <span>ТЕМП</span>
+                <strong id="tempo">—</strong>
+                <small>BPM</small>
+            </div>
+            <div class="metric">
+                <span>ТОНАЛЬНОСТЬ</span>
+                <strong id="key">—</strong>
+                <small>MUSICAL KEY</small>
+            </div>
+            <div class="metric">
+                <span>ДЛИТЕЛЬНОСТЬ</span>
+                <strong id="duration">—</strong>
+                <small>SECONDS</small>
+            </div>
+            <div class="metric">
+                <span>ЧАСТОТА</span>
+                <strong id="sampleRate">—</strong>
+                <small>HZ</small>
+            </div>
+            <div class="metric">
+                <span>СРЕДНЯЯ ГРОМКОСТЬ</span>
+                <strong id="averageVolume">—</strong>
+                <small>RMS</small>
+            </div>
+            <div class="metric">
+                <span>ПИКОВАЯ ГРОМКОСТЬ</span>
+                <strong id="peakVolume">—</strong>
+                <small>PEAK</small>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <span>AUDIOANALYZER</span>
+        <span>АВТОМАТИЗИРОВАННАЯ СИСТЕМА АНАЛИЗА И ОБРАБОТКИ АУДИОТРЕКОВ</span>
+    </footer>
+
+</main>
+
+<script src="/static/script.js"></script>
+</body>
+</html>

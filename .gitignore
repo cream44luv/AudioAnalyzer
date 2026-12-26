@@ -1,0 +1,10 @@
+@"
+venv/
+__pycache__/
+*.pyc
+uploads/
+results/
+.env
+.idea/
+.vscode/
+"@ | Set-Content -Encoding UTF8 .gitignore

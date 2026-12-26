@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+jinja2
+python-multipart
+librosa
+soundfile
+numpy
+scipy
+matplotlib
+sqlalchemy
