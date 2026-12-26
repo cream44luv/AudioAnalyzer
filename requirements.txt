@@ -6,5 +6,4 @@ librosa
 soundfile
 numpy
 scipy
-matplotlib
-sqlalchemy
+pyloudnorm

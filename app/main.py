@@ -1,9 +1,5 @@
-
 from pathlib import Path
 from uuid import uuid4
-import shutil
-import subprocess
-import sys
 
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.responses import FileResponse
@@ -180,89 +176,6 @@ async def process(file_id: str, settings: ProcessingSettings):
         )
 
 
-@app.post("/api/separate/{file_id}")
-async def separate_vocals(file_id: str):
-    matches = list(UPLOAD_DIR.glob(f"{file_id}.*"))
-
-    if not matches:
-        raise HTTPException(
-            status_code=404,
-            detail="Исходный аудиофайл не найден."
-        )
-
-    source_file = matches[0]
-
-    try:
-        import demucs  # noqa: F401
-    except ImportError:
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                "Demucs пока не установлен. "
-                "Установите его командой: pip install demucs"
-            )
-        )
-
-    try:
-        command = [
-            sys.executable,
-            "-m",
-            "demucs",
-            "--two-stems=vocals",
-            "-n",
-            "htdemucs",
-            "-o",
-            str(RESULT_DIR),
-            str(source_file)
-        ]
-
-        result = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            timeout=1800
-        )
-
-        if result.returncode != 0:
-            raise RuntimeError(
-                result.stderr[-2500:] or "Demucs завершился с ошибкой."
-            )
-
-        instrumental_file = (
-            RESULT_DIR
-            / "htdemucs"
-            / source_file.stem
-            / "no_vocals.wav"
-        )
-
-        if not instrumental_file.exists():
-            raise FileNotFoundError(
-                "Модель не создала файл инструментальной части."
-            )
-
-        output_name = f"{file_id}_instrumental.wav"
-        output_path = RESULT_DIR / output_name
-
-        shutil.copy2(instrumental_file, output_path)
-
-        return {
-            "message": "Вокал успешно отделён.",
-            "download_url": f"/api/download/{output_name}"
-        }
-
-    except subprocess.TimeoutExpired:
-        raise HTTPException(
-            status_code=504,
-            detail="Превышено время обработки аудио."
-        )
-
-    except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Ошибка разделения аудио: {str(error)}"
-        )
-
-
 @app.get("/api/download/{filename}")
 async def download_result(filename: str):
     if Path(filename).name != filename:
@@ -271,7 +184,7 @@ async def download_result(filename: str):
             detail="Некорректное имя файла."
         )
 
-    if not filename.endswith(("_processed.wav", "_instrumental.wav")):
+    if not filename.endswith("_processed.wav"):
         raise HTTPException(
             status_code=400,
             detail="Недопустимый формат результата."

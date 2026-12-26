@@ -1,4 +1,3 @@
-
 let currentFileId = null;
 let trackDuration = 0;
 let audio = new Audio();
@@ -35,7 +34,8 @@ function formatTime(seconds) {
 
 
 function showMessage(id, message) {
-    $(id).textContent = message;
+    const element = $(id);
+    if (element) element.textContent = message;
 }
 
 
@@ -89,7 +89,6 @@ function updateLiveGain() {
     if (!gainNode || !trackDuration) return;
 
     const current = audio.currentTime;
-    const selectedDuration = endTime - startTime;
 
     let fade = 1;
 
@@ -185,11 +184,9 @@ function drawWaveform() {
     const startX = startTime / trackDuration * width;
     const endX = endTime / trackDuration * width;
 
-    // Фон невыбранных участков
     ctx.fillStyle = "#171c18";
     ctx.fillRect(0, 0, width, height);
 
-    // Выбранный фрагмент
     ctx.fillStyle = "#182619";
     ctx.fillRect(startX, 0, endX - startX, height);
 
@@ -214,12 +211,10 @@ function drawWaveform() {
         );
     }
 
-    // Вертикальные маркеры
     ctx.fillStyle = "#b6ff36";
     ctx.fillRect(startX - 2, 0, 3, height);
     ctx.fillRect(endX - 2, 0, 3, height);
 
-    // Маркеры-указатели
     ctx.beginPath();
     ctx.moveTo(startX - 7, 0);
     ctx.lineTo(startX + 7, 0);
@@ -232,7 +227,6 @@ function drawWaveform() {
     ctx.lineTo(endX, 10);
     ctx.fill();
 
-    // Позиция воспроизведения
     const playX = audio.currentTime / trackDuration * width;
 
     ctx.fillStyle = "#ffffff";
@@ -259,6 +253,35 @@ function drawPlayhead() {
 function loadWaveform(values) {
     waveformData = values || [];
     drawWaveform();
+}
+
+
+function renderAnalysis(analysis) {
+    $("tempo").textContent = analysis.tempo;
+    $("key").textContent = analysis.key;
+    $("duration").textContent = analysis.duration;
+    $("sampleRate").textContent = analysis.sample_rate;
+    $("averageVolume").textContent = analysis.average_volume;
+    $("peakVolume").textContent = analysis.peak_volume;
+
+    const lufsEl = $("lufs");
+    if (lufsEl) {
+        lufsEl.textContent = (analysis.lufs !== null && analysis.lufs !== undefined)
+            ? analysis.lufs.toFixed(2)
+            : "—";
+    }
+
+    const vocalsEl = $("vocals");
+    if (vocalsEl) {
+        vocalsEl.textContent = analysis.has_vocals ? "Есть" : "Нет";
+    }
+
+    const verdictList = $("verdictList");
+    if (verdictList) {
+        verdictList.innerHTML = (analysis.verdict || [])
+            .map((item) => `<li>${item}</li>`)
+            .join("");
+    }
 }
 
 
@@ -295,7 +318,6 @@ async function loadAndAnalyze(file) {
             throw new Error(analysis.detail || "Ошибка анализа");
         }
 
-        // Загружаем исходный трек
         audio.pause();
         audio.src = `/api/audio/${currentFileId}`;
         audio.load();
@@ -320,13 +342,7 @@ async function loadAndAnalyze(file) {
         initializeAudioContext();
 
         loadWaveform(analysis.waveform);
-
-        $("tempo").textContent = analysis.tempo;
-        $("key").textContent = analysis.key;
-        $("duration").textContent = analysis.duration;
-        $("sampleRate").textContent = analysis.sample_rate;
-        $("averageVolume").textContent = analysis.average_volume;
-        $("peakVolume").textContent = analysis.peak_volume;
+        renderAnalysis(analysis);
 
         showMessage("status", "Анализ успешно завершён.");
 
@@ -588,50 +604,6 @@ $("processButton").addEventListener("click", async () => {
         showMessage("processStatus", "Ошибка: " + error.message);
     } finally {
         $("processButton").disabled = false;
-    }
-});
-
-
-$("separateButton").addEventListener("click", async () => {
-    if (!currentFileId) {
-        showMessage("separationStatus", "Сначала загрузите аудиофайл.");
-        return;
-    }
-
-    const button = $("separateButton");
-    button.disabled = true;
-
-    $("instrumentalPlayer").hidden = true;
-
-    showMessage(
-        "separationStatus",
-        "Выполняется разделение вокала и инструментальной части. Это может занять несколько минут..."
-    );
-
-    try {
-        const response = await fetch(
-            `/api/separate/${currentFileId}`,
-            { method: "POST" }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.detail || "Ошибка разделения");
-        }
-
-        $("instrumentalPlayer").src = data.download_url;
-        $("instrumentalPlayer").hidden = false;
-
-        showMessage(
-            "separationStatus",
-            "Инструментальная версия готова. Теперь можно её прослушать."
-        );
-
-    } catch (error) {
-        showMessage("separationStatus", "Ошибка: " + error.message);
-    } finally {
-        button.disabled = false;
     }
 });
 
