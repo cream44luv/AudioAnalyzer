@@ -38,17 +38,25 @@ def _estimate_lufs(audio, sample_rate):
 
 def _estimate_vocal(audio, sample_rate):
     S = np.abs(librosa.stft(audio, n_fft=2048, hop_length=512))
-    freqs = librosa.fft_frequencies(sr=sample_rate, n_fft=2048)
+    power = S ** 2
 
+    freqs = librosa.fft_frequencies(sr=sample_rate, n_fft=2048)
     vocal_mask = (freqs >= 300) & (freqs <= 3400)
 
-    vocal_energy = float(np.mean(S[vocal_mask] ** 2)) if vocal_mask.any() else 0.0
-    total_energy = float(np.mean(S ** 2)) + 1e-12
+    if vocal_mask.any():
+        vocal_energy = float(np.sum(power[vocal_mask]))
+    else:
+        vocal_energy = 0.0
+
+    total_energy = float(np.sum(power)) + 1e-12
     vocal_ratio = vocal_energy / total_energy
 
     flatness = float(np.mean(librosa.feature.spectral_flatness(S=S)))
 
-    has_vocals = bool(vocal_ratio > 0.40 and flatness < 0.65)
+    has_vocals = bool(
+        vocal_ratio > 0.40
+        and 0.01 < flatness < 0.65
+    )
 
     return {
         "has_vocals": has_vocals,
